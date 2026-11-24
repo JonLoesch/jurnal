@@ -6,3 +6,4 @@
 - [v1 review](v1-review.md) — what the abandoned v1 branch still offers v2 (metric prompts, scale labels, his old metric set)
 - [Fitness history import](fitness-history-import.md) — how the first two days were loaded and the conventions that set
 - [Daily sheet export](daily-sheet-export.md) — temporary daily Fitness-jurnal → coach sheet copy: fitness only, dry run first, no automation yet
+- [Camera memory failure](camera-memory-failure.md) — photo capture reloads/"failed due to memory" on his phone; the debug steps he calls "the memory debug instructions"
