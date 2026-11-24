@@ -59,6 +59,10 @@ Do these when convenient; none blocks the code work except the first.
 
 - [ ] **Push `development`** (carries the account deletion, Blob storage, `@types/node` 22, Dependabot rule and docs)
       and merge into `main` so production matches.
+- [ ] **After the 2026-11-24 deploy (commit bcba89b):** in prod, delete the daily Diet reminder and re-add it as
+      "the day before, by 10:00" (Manage, Remind me); press "Make it notes" on Habits Morning Notes and Evening Notes;
+      tell Claude if an edit still makes a duplicate habit entry (existing duplicates are not merged; offer pending).
+      The e2e suite was not re-run after these changes.
 - [ ] **Close Dependabot PR #6** (`@types/node` 26). Leave **#7 (TypeScript 6) open as a reminder**; revisit in a few months.
 - [ ] **Rotate the Neon password** (it was pasted into a Claude session): Neon console, Reset password, update
       `DATABASE_URL` in Vercel and `.env.local`. He chose to wait; the cost is that the old password is in a transcript.
