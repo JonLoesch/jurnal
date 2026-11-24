@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { PhotoInput } from "./photo-input";
+import { DraftTextarea } from "./draft-textarea";
 import { removeLogLineAction } from "./actions";
 import type { Metric } from "@/lib/types";
 import { trendLine, type Point } from "@/lib/trend";
@@ -38,7 +39,11 @@ export function MetricInput({ metric, value }: { metric: Metric; value?: unknown
       const v = value as { text?: string } | undefined;
       return (
         <div className="space-y-1">
-          <textarea name={name} defaultValue={v?.text ?? ""} rows={3} className={`${input} w-full`} />
+          value === undefined ? (
+            <DraftTextarea draftKey={name} name={name} rows={3} className={`${input} w-full`} />
+          ) : (
+            <textarea name={name} defaultValue={v?.text ?? ""} rows={3} className={`${input} w-full`} />
+          )
           <PhotoInput name={`${name}_photos`} />
         </div>
       );

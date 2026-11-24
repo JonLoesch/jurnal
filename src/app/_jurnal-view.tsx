@@ -4,6 +4,7 @@ import { getFeed, type FeedEntry } from "@/server/journal";
 import { alertLinkStatus } from "@/server/alerts";
 import type { Viewer } from "@/server/gate";
 import { PhotoInput } from "./photo-input";
+import { DraftTextarea } from "./draft-textarea";
 import { withoutEmptyDefault } from "@/lib/types";
 import { formatDate, Flash, MetricInput, ValueView, button, card, input, linkButton } from "./_components";
 import {
@@ -83,7 +84,7 @@ export async function JurnalView({
                   <input type="hidden" name="jurnalId" value={jurnalId} />
                   <input type="hidden" name="metricId" value={m.id} />
                   <h2 className="font-medium">{showSectionNames && !s.isDefault ? `${s.name}: ${m.name}` : m.name}</h2>
-                  <textarea name="text" rows={2} placeholder="Add a line (it is timestamped)" className={`${input} w-full`} />
+                  <DraftTextarea draftKey={`log:${m.id}`} name="text" rows={2} placeholder="Add a line (it is timestamped)" className={`${input} w-full`} />
                   <PhotoInput name="photos" />
                   <div className="flex flex-wrap items-center gap-3">
                     <button className={button}>Add line</button>
