@@ -18,7 +18,7 @@ async function signIn(page: Page, name: string) {
   await page.getByPlaceholder("email").fill(`${name.toLowerCase()}@example.com`);
   await page.getByPlaceholder("name").fill(name);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your jurnals" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 }
 
 async function newUser(browser: Browser, name: string) {
@@ -30,8 +30,9 @@ async function newUser(browser: Browser, name: string) {
 
 test("solo journaling: metrics, entries, backfill, trends, export", async ({ browser }) => {
   const page = await newUser(browser, "Ann");
+  await page.goto("/settings");
   await page.getByPlaceholder("New jurnal").fill("Fitness");
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Fitness" })).toBeVisible();
 
   await page.getByRole("link", { name: "Manage" }).click();
@@ -63,8 +64,9 @@ test("solo journaling: metrics, entries, backfill, trends, export", async ({ bro
 
 test("sharing: invite, protected metric hidden, public link, comments, absence alert option", async ({ browser }) => {
   const ann = await newUser(browser, "Anna");
+  await ann.goto("/settings");
   await ann.getByPlaceholder("New jurnal").fill("Life");
-  await ann.getByRole("button", { name: "Create" }).click();
+  await ann.getByRole("button", { name: "Create", exact: true }).click();
   await expect(ann.getByRole("heading", { name: "Life" })).toBeVisible();
   const jurnalUrl = ann.url();
   const jid = jurnalUrl.split("/j/")[1];
@@ -72,16 +74,16 @@ test("sharing: invite, protected metric hidden, public link, comments, absence a
   await ann.goto(`/j/${jid}/settings`);
   for (const [name, protectedBox] of [["Mood", false], ["Diary", true]] as const) {
     await ann.getByPlaceholder("e.g. Sleep").fill(name);
-    await ann.locator('select[name="fieldType"]').selectOption(name === "Mood" ? "stars" : "text");
+    await ann.locator('select[name="fieldType"]').selectOption(name === "Mood" ? "yesno" : "richtext");
     if (protectedBox) await ann.locator('form:has(input[placeholder="e.g. Sleep"]) input[name="protected"]').check();
     await ann.getByRole("button", { name: "Add", exact: true }).first().click();
     await expect(ann.getByText(name, { exact: true }).first()).toBeVisible();
   }
   await ann.goto(jurnalUrl);
-  await ann.locator('select[name^="m_"]').first().selectOption("4");
-  await ann.locator('input[name^="m_"]').first().fill("top secret thoughts");
+  await ann.locator('select[name^="m_"]').first().selectOption("yes");
+  await ann.locator('textarea[name^="m_"]').first().fill("top secret thoughts");
   await ann.getByRole("button", { name: "Save entry" }).click();
-  await expect(ann.getByText("top secret thoughts")).toBeVisible();
+  await expect(ann.getByText("top secret thoughts").first()).toBeVisible();
 
   // Invite Bob with comments.
   await ann.goto(`/j/${jid}/sharing`);
@@ -96,7 +98,7 @@ test("sharing: invite, protected metric hidden, public link, comments, absence a
   await bob.goto(invitePath);
   await bob.getByRole("button", { name: "Accept" }).click();
   await expect(bob.getByRole("heading", { name: "Life" })).toBeVisible();
-  await expect(bob.getByText("★★★★☆")).toBeVisible();
+  await expect(bob.getByText("Yes", { exact: true })).toBeVisible();
   await expect(bob.getByText("top secret thoughts")).toHaveCount(0);
   await expect(bob.getByText(/You see dates, not times/)).toBeVisible();
 
@@ -120,14 +122,15 @@ test("sharing: invite, protected metric hidden, public link, comments, absence a
   const publicText = await ann.locator("code").last().innerText();
   const anon = await (await browser.newContext()).newPage();
   await anon.goto(new URL(publicText.trim()).pathname);
-  await expect(anon.getByText("★★★★☆")).toBeVisible();
+  await expect(anon.getByText("Yes", { exact: true })).toBeVisible();
   await expect(anon.getByText("top secret thoughts")).toHaveCount(0);
 });
 
 test("photos: uploaded in notes, shown to the owner, hidden from strangers", async ({ browser }) => {
   const ann = await newUser(browser, "Pia");
+  await ann.goto("/settings");
   await ann.getByPlaceholder("New jurnal").fill("Meals");
-  await ann.getByRole("button", { name: "Create" }).click();
+  await ann.getByRole("button", { name: "Create", exact: true }).click();
   await expect(ann.getByRole("heading", { name: "Meals" })).toBeVisible();
   const jid = ann.url().split("/j/")[1];
 
@@ -156,8 +159,9 @@ test("photos: uploaded in notes, shown to the owner, hidden from strangers", asy
 
 test("account deletion: needs the email typed, then everything is gone", async ({ browser }) => {
   const page = await newUser(browser, "Dave");
+  await page.goto("/settings");
   await page.getByPlaceholder("New jurnal").fill("Temporary");
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Temporary" })).toBeVisible();
 
   await page.goto("/settings");
@@ -171,6 +175,7 @@ test("account deletion: needs the email typed, then everything is gone", async (
 
   // Signing in again makes a brand-new, empty account.
   await signIn(page, "Dave");
+  await page.goto("/settings");
   await expect(page.getByText("No jurnals yet")).toBeVisible();
 });
 
@@ -203,8 +208,9 @@ test("AI access: make a token in Settings, see it once, and revoke it", async ({
 
 test("running log: lines pile up through the day with their times, and a photo rides along", async ({ browser }) => {
   const page = await newUser(browser, "Lena");
+  await page.goto("/settings");
   await page.getByPlaceholder("New jurnal").fill("Day");
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Day" })).toBeVisible();
   const jid = page.url().split("/j/")[1];
 
@@ -280,4 +286,51 @@ test("workout: plan in circuits, printable card, log by hand with notes and weig
   await page.getByRole("button", { name: "Save workout" }).click();
   await page.getByRole("link", { name: "Check" }).click();
   await expect(page.getByLabel("No call").first()).toBeChecked();
+});
+
+test("home: tiles with today's status, a morning check-in that can be cleared, food and other logs, history", async ({ browser }) => {
+  const page = await newUser(browser, "Hal");
+  execFileSync("pnpm", ["exec", "tsx", "scripts/seed-jurnals.ts", "hal@example.com"], { env: { ...process.env, DATABASE_URL: E2E_DB }, stdio: "ignore" });
+
+  // Desktop: a sidebar of the tiles, and home opens onto Food.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Food" })).toBeVisible();
+  await page.getByLabel("What did you eat?").fill("oatmeal and raspberries");
+  await page.getByRole("button", { name: "Log it" }).click();
+  await expect(page.getByText("Just logged")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByText("1 logged today")).toBeVisible();
+  await page.screenshot({ path: "test-results/home-desktop.png" });
+
+  await page.getByRole("link", { name: "Other" }).click();
+  await page.getByLabel("What did you do?").fill("walked to the park");
+  await page.getByRole("button", { name: "Log it" }).click();
+  await expect(page.getByText("walked to the park")).toBeVisible();
+
+  // Phone: six tiles.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Home" }).getByRole("link")).toHaveCount(6);
+  await page.screenshot({ path: "test-results/home-phone.png" });
+
+  await page.getByRole("navigation", { name: "Home" }).getByRole("link", { name: /Morning/ }).click();
+  await page.getByRole("group", { name: "Stretched" }).getByRole("button", { name: "Yes" }).click();
+  await page.getByRole("group", { name: "Got some early sun" }).getByRole("button", { name: "No" }).click();
+  await page.getByLabel("Weight").fill("259.3");
+  await page.screenshot({ path: "test-results/morning.png", fullPage: true });
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("group", { name: "Stretched" }).getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Weight")).toHaveValue("259.3");
+
+  // Tapping the chosen answer again clears it, and that sticks.
+  await page.getByRole("group", { name: "Got some early sun" }).getByRole("button", { name: "No" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("group", { name: "Got some early sun" }).getByRole("button", { name: "No" })).toHaveAttribute("aria-pressed", "false");
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Home" }).getByText("1 of 4 checked")).toBeVisible();
+
+  await page.goto("/history");
+  await expect(page.getByText("oatmeal and raspberries")).toBeVisible();
+  await expect(page.getByText("walked to the park")).toBeVisible();
+  await expect(page.getByText("259.3 lb")).toBeVisible();
+  await page.screenshot({ path: "test-results/history.png", fullPage: true });
 });

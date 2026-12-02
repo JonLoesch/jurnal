@@ -172,6 +172,16 @@ export async function revokeGrant(db: Db, accountId: string, grantId: string) {
 }
 
 /** A follower stops following on their own. */
+/** Jurnals shared with this account (each once, however many grants it has). */
+export async function listFollowed(db: Db, accountId: string) {
+  const rows = await db
+    .select({ id: jurnals.id, name: jurnals.name })
+    .from(grants)
+    .innerJoin(jurnals, eq(jurnals.id, grants.jurnalId))
+    .where(eq(grants.granteeId, accountId));
+  return rows.filter((f, i, a) => a.findIndex((x) => x.id === f.id) === i);
+}
+
 export async function leaveJurnal(db: Db, accountId: string, jurnalId: string) {
   const [g] = await db
     .select()

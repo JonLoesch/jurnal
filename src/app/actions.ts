@@ -13,6 +13,7 @@ import * as j from "@/server/journal";
 import * as sh from "@/server/sharing";
 import * as al from "@/server/alerts";
 import * as tk from "@/server/tokens";
+import { setHome } from "@/server/home";
 import type { TokenScope } from "@/db/schema";
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, storage } from "@/server/storage";
 import { randomUUID } from "node:crypto";
@@ -76,6 +77,18 @@ export async function updateAccountAction(f: FormData) {
   });
 }
 
+export async function updateHomeAction(f: FormData) {
+  const id = await requireAccountId();
+  await run("/settings", () =>
+    setHome(db(), id, {
+      morning: str(f, "morning") || undefined,
+      evening: str(f, "evening") || undefined,
+      food: str(f, "food") || undefined,
+      other: str(f, "other") || undefined,
+    }),
+  );
+}
+
 export type TokenFormState = { token?: string; error?: string };
 
 /** Used with useActionState, so the plain token can be shown once without ever going in a URL. */
@@ -114,7 +127,7 @@ export async function deleteAccountAction(f: FormData) {
 
 export async function createJurnalAction(f: FormData) {
   const id = await requireAccountId();
-  await run("/", async () => `/j/${(await j.createJurnal(db(), id, str(f, "name") ?? "")).id}`);
+  await run("/settings", async () => `/j/${(await j.createJurnal(db(), id, str(f, "name") ?? "")).id}`);
 }
 
 export async function updateJurnalAction(f: FormData) {
@@ -268,7 +281,7 @@ export async function createEntryAction(f: FormData) {
 export async function appendLogLineAction(f: FormData) {
   const id = await requireAccountId();
   const jid = need(f, "jurnalId");
-  await run(`/j/${jid}`, async () => {
+  await run(backTo(f, `/j/${jid}`), async () => {
     const files = f.getAll("photos").filter((x): x is File => x instanceof File && x.size > 0).slice(0, 10);
     const photos: { key: string; contentType: string; bytes: number }[] = [];
     for (const file of files) {
@@ -379,7 +392,7 @@ export async function grantProtectedAction(f: FormData) {
 
 export async function leaveJurnalAction(f: FormData) {
   const id = await requireAccountId();
-  await run("/", async () => {
+  await run("/settings", async () => {
     await sh.leaveJurnal(db(), id, need(f, "jurnalId"));
   });
 }

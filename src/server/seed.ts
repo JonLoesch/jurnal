@@ -67,7 +67,14 @@ export const MY_JURNALS: JurnalDef[] = [
       {
         name: "Morning",
         schedule: daily,
-        metrics: [yes("Stretched"), yes("Woke up at a reasonable time"), yes("Made a plan for the day"), yes("Got some early sun"), notes],
+        metrics: [
+          yes("Stretched"),
+          yes("Woke up at a reasonable time"),
+          yes("Made a plan for the day"),
+          yes("Got some early sun"),
+          { name: "Weight", type: "number", config: { unit: "lb" } }, // weighing in is a morning habit
+          notes,
+        ],
       },
       {
         name: "Evening",

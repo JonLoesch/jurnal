@@ -15,6 +15,12 @@ export const FIELD_TYPES: { type: FieldType; label: string }[] = [
   { type: "log", label: "Log (timestamped lines you add to)" },
 ];
 
+/**
+ * The types offered when adding a metric. The others still work for metrics that already use them; they are
+ * just not offered, since nobody uses them (to be deleted once production holds none).
+ */
+export const OFFERED_TYPES: FieldType[] = ["log", "richtext", "number", "yesno", "sets"];
+
 export type Checked = { ok: true; value: unknown; num: number | null } | { ok: false; error: string };
 
 const fail = (error: string): Checked => ({ ok: false, error });

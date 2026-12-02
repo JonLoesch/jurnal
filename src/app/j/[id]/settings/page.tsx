@@ -4,7 +4,7 @@ import { requireAccountId } from "@/server/session";
 import { requireOwner } from "@/server/gate";
 import { orNotFound } from "@/server/page";
 import { listMyRules } from "@/server/alerts";
-import { FIELD_TYPES } from "@/lib/fieldtypes";
+import { FIELD_TYPES, OFFERED_TYPES } from "@/lib/fieldtypes";
 import { describeSchedule } from "@/lib/formvalues";
 import { withoutEmptyDefault } from "@/lib/types";
 import { Flash, button, card, input, linkButton } from "../../../_components";
@@ -131,7 +131,7 @@ export default async function SettingsPage({ params, searchParams }: { params: P
               <form action={addMetricAction} className="flex flex-wrap items-end gap-3 border-t border-neutral-200 pt-3 text-sm dark:border-neutral-800">
                 <input type="hidden" name="jurnalId" value={id} /><input type="hidden" name="sectionId" value={s.id} />
                 <label>New metric<br /><input name="name" required placeholder="e.g. Sleep" className={input} /></label>
-                <label>Type<br /><select name="fieldType" className={input}>{FIELD_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</select></label>
+                <label>Type<br /><select name="fieldType" className={input}>{FIELD_TYPES.filter((t) => OFFERED_TYPES.includes(t.type)).map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</select></label>
                 <label>Unit<br /><input name="unit" placeholder="kg, lb" className={`${input} w-16`} /></label>
                 <label>Choices<br /><input name="choices" placeholder="low, ok, high" className={`${input} w-32`} /></label>
                 <label>Exercise: rounds, target, circuit<br />

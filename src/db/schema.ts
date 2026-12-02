@@ -26,8 +26,12 @@ export const accounts = pgTable("account", {
   name: text("name").notNull(),
   timezone: text("timezone").notNull().default("UTC"),
   weekStart: integer("week_start").notNull().default(1), // ISO weekday, 1 = Monday
+  home: jsonb("home").$type<HomeConfig>(), // which of their sections and logs the home screen's tiles open
   createdAt: createdAt(),
 });
+
+/** The home screen's tiles: Morning and Evening open a section; Food and Other add to a running log. */
+export type HomeConfig = { morning?: string; evening?: string; food?: string; other?: string };
 
 // A jurnal belongs to an owner, never directly to an account, so organizations can be added later.
 export const owners = pgTable("owner", {

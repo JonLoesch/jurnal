@@ -4,7 +4,11 @@ import { accounts } from "@/db/schema";
 import { requireAccountId } from "@/server/session";
 import { listMyRules } from "@/server/alerts";
 import { Flash, button, card, input, linkButton } from "../_components";
-import { deleteAccountAction, deleteRuleAction, revokeTokenAction, updateAccountAction } from "../actions";
+import Link from "next/link";
+import { createJurnalAction, deleteAccountAction, deleteRuleAction, leaveJurnalAction, revokeTokenAction, signOutAction, updateAccountAction, updateHomeAction } from "../actions";
+import { listMyJurnals } from "@/server/journal";
+import { listFollowed } from "@/server/sharing";
+import { getHome, homeOptions } from "@/server/home";
 import { DEFAULT_TOKEN_DAYS, listTokens } from "@/server/tokens";
 import { TokenForm } from "./token-form";
 import { PushToggle } from "./push-toggle";
@@ -16,12 +20,72 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
   const [me] = await db.select().from(accounts).where(eq(accounts.id, accountId));
   const rules = await listMyRules(db, accountId);
   const tokens = await listTokens(db, accountId);
+  const mine = await listMyJurnals(db, accountId);
+  const followed = await listFollowed(db, accountId);
+  const { home } = await getHome(db, accountId);
+  const options = await homeOptions(db, accountId);
+  const jurnalName = (id: string) => mine.find((j) => j.id === id)?.name ?? "";
   const now = new Date();
   const zones = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [me.timezone];
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-semibold">Settings</h1>
+      <div className="flex items-baseline justify-between">
+        <h1 className="text-2xl font-semibold">Settings</h1>
+        <form action={signOutAction}><button className={linkButton}>Sign out</button></form>
+      </div>
       <Flash error={error} />
+      <section className={card}>
+        <h2 className="mb-3 font-semibold">Your jurnals</h2>
+        <ul className="mb-4 space-y-1 text-sm">
+          {mine.map((j) => (
+            <li key={j.id} className="flex flex-wrap gap-3">
+              <Link href={`/j/${j.id}`} className="font-medium underline-offset-2 hover:underline">{j.name}</Link>
+              <Link href={`/j/${j.id}/settings`} className={`${linkButton} text-neutral-500`}>Manage</Link>
+              <Link href={`/j/${j.id}/sharing`} className={`${linkButton} text-neutral-500`}>Sharing</Link>
+              <Link href={`/j/${j.id}/trends`} className={`${linkButton} text-neutral-500`}>Trends</Link>
+            </li>
+          ))}
+          {mine.length === 0 && <li className="text-neutral-500">No jurnals yet. Make one below.</li>}
+        </ul>
+        <form action={createJurnalAction} className="flex gap-2">
+          <input name="name" required placeholder="New jurnal, e.g. Fitness" className={`${input} flex-1`} />
+          <button className={button}>Create</button>
+        </form>
+        {followed.length > 0 && (
+          <>
+            <h3 className="mb-2 mt-4 text-sm font-semibold">Shared with you</h3>
+            <ul className="space-y-1 text-sm">
+              {followed.map((j) => (
+                <li key={j.id} className="flex items-center gap-3">
+                  <Link href={`/j/${j.id}`} className="font-medium hover:underline">{j.name}</Link>
+                  <form action={leaveJurnalAction}><input type="hidden" name="jurnalId" value={j.id} /><button className="text-xs text-neutral-500 underline">Stop following</button></form>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+      <section className={card}>
+        <h2 className="mb-2 font-semibold">Home screen</h2>
+        <form action={updateHomeAction} className="grid gap-3 text-sm sm:grid-cols-2">
+          {(["morning", "evening"] as const).map((k) => (
+            <label key={k}>{k === "morning" ? "Morning opens" : "Evening opens"}<br />
+              <select name={k} defaultValue={home[k]?.section.id ?? ""} className={`${input} w-full`}>
+                <option value="">Nothing</option>
+                {options.sections.filter((o) => !o.section.isDefault).map((o) => <option key={o.section.id} value={o.section.id}>{jurnalName(o.jurnalId)}: {o.section.name}</option>)}
+              </select></label>
+          ))}
+          {(["food", "other"] as const).map((k) => (
+            <label key={k}>{k === "food" ? "Food adds to" : "Other adds to"}<br />
+              <select name={k} defaultValue={home[k]?.metric.id ?? ""} className={`${input} w-full`}>
+                <option value="">Nothing</option>
+                {options.logs.map((o) => <option key={o.metric.id} value={o.metric.id}>{jurnalName(o.jurnalId)}: {o.metric.name}</option>)}
+              </select></label>
+          ))}
+          <div><button className={button}>Save</button></div>
+        </form>
+        {!me.home && <p className="mt-2 text-xs text-neutral-500">These are guesses from your section and log names until you save.</p>}
+      </section>
       <section className={card}>
         <h2 className="mb-2 font-semibold">You</h2>
         <form action={updateAccountAction} className="flex flex-wrap items-end gap-3 text-sm">

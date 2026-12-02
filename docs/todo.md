@@ -104,6 +104,18 @@ AI only
 - [x] **Printable workout sheet** (2026-12-01): `/api/sections/<id>/card` is a 3x5 index card (one circuit per
       side), printed with `print-card`. Card photos go on the entry's Notes; Claude fills the sets in over MCP until
       the app can read them itself.
+- [x] **Home screen rework** (2026-12-01, from his feedback): phone home is six tiles (Morning, Evening, Food,
+      Workout, History, Settings) with today's status; desktop shows them as a sidebar and opens on Food. Tiles map
+      to sections and logs through `account.home` (Settings, Home screen; guessed from names until saved).
+      Morning/Evening are check-ins with big Yes/No that clear on a second tap; Food has a Food / Other switch;
+      History is one feed of all his own jurnals. Jurnal lists moved to Settings.
+- [x] **Only offer the field types he uses** (log, notes, number, yes/no, sets) in the type picker.
+- [ ] **Delete the unused field types' code** (short text, stars, pick one, time of day, duration) once production
+      holds none: `select m.field_type, count(*) from metric m group by 1;` in the Neon console. Short text also
+      backs the "Make it notes" conversion, so that goes too.
+- [ ] **Food feedback** (2.3): the "Just logged" card has a placeholder where macro feedback against his targets,
+      and a back-and-forth to correct it, will go. He chose to build this rather than use a freemium app.
+- [ ] **Read card photos in the app** (2.3): today Claude fills a workout in from the photos over MCP.
 - [ ] **Activities**: start, end, intensity (matches the coach sheet's activity log); standing-desk hours as a normal metric.
 - [ ] **Metric description**: optional text shown under the metric's name as the question when logging ("Did you
       refrain from eating when you weren't hungry?"). A new field on the metric; from the v1 review.

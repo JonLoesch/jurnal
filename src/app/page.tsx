@@ -1,15 +1,15 @@
 import Link from "next/link";
-import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { accounts, grants, jurnals } from "@/db/schema";
 import { currentAccountId } from "@/server/session";
-import { listMyJurnals } from "@/server/journal";
-import { Flash, button, card, input } from "./_components";
-import { createJurnalAction, leaveJurnalAction } from "./actions";
+import { getHome, tileStatus } from "@/server/home";
+import { button } from "./_components";
+import { FoodScreen } from "./food/_screen";
 import { TimezoneNudge } from "./timezone-nudge";
+import { TILES, TileIcon, tileStatusLine } from "./_tiles";
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+/** Phone: six big tiles. Desktop: the same tiles are the sidebar, so home opens straight onto Food, the most used. */
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string; k?: string }> }) {
+  const { error, k } = await searchParams;
   const accountId = await currentAccountId();
   if (!accountId) {
     return (
@@ -21,46 +21,28 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     );
   }
   const db = getDb();
-  const [me] = await db.select().from(accounts).where(eq(accounts.id, accountId));
-  const mine = await listMyJurnals(db, accountId);
-  const following = await db
-    .select({ id: jurnals.id, name: jurnals.name })
-    .from(grants)
-    .innerJoin(jurnals, eq(jurnals.id, grants.jurnalId))
-    .where(eq(grants.granteeId, accountId));
-  const followed = following.filter((f, i, a) => a.findIndex((x) => x.id === f.id) === i);
+  const { me, home, today } = await getHome(db, accountId);
+  const status = await tileStatus(db, accountId, home, today);
   return (
-    <div className="space-y-8">
-      <Flash error={error} />
+    <>
       <TimezoneNudge current={me.timezone} name={me.name} weekStart={me.weekStart} />
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">Your jurnals</h2>
-        <ul className="mb-4 space-y-2">
-          {mine.map((j) => (
-            <li key={j.id} className={card}>
-              <Link href={`/j/${j.id}`} className="font-medium underline-offset-2 hover:underline">{j.name}</Link>
-            </li>
+      <div className="md:hidden">
+        <p className="mb-3 text-sm text-neutral-500">{new Date(`${today}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</p>
+        <nav aria-label="Home" className="grid grid-cols-2 gap-3">
+          {TILES.map((t) => (
+            <Link key={t.key} href={t.href} className="flex aspect-[5/6] flex-col justify-between rounded-2xl border border-neutral-200 p-4 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+              <TileIcon name={t.key} className="h-12 w-12 text-teal-700 dark:text-teal-400" />
+              <span>
+                <span className="block text-xl font-semibold">{t.label}</span>
+                <span className="mt-0.5 block text-sm text-neutral-500">{tileStatusLine(t.key, status)}</span>
+              </span>
+            </Link>
           ))}
-          {mine.length === 0 && <li className="text-sm text-neutral-500">No jurnals yet. Make one below.</li>}
-        </ul>
-        <form action={createJurnalAction} className="flex gap-2">
-          <input name="name" required placeholder="New jurnal, e.g. Fitness" className={`${input} flex-1`} />
-          <button className={button}>Create</button>
-        </form>
-      </section>
-      {followed.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-lg font-semibold">Shared with you</h2>
-          <ul className="space-y-2">
-            {followed.map((j) => (
-              <li key={j.id} className={`${card} flex items-center justify-between`}>
-                <Link href={`/j/${j.id}`} className="font-medium hover:underline">{j.name}</Link>
-                <form action={leaveJurnalAction}><input type="hidden" name="jurnalId" value={j.id} /><button className="text-sm text-neutral-500 underline">Stop following</button></form>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
+        </nav>
+      </div>
+      <div className="hidden md:block">
+        <FoodScreen accountId={accountId} kind={k === "other" ? "other" : "food"} base="/" error={error} />
+      </div>
+    </>
   );
 }
