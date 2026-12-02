@@ -30,6 +30,7 @@ describe("seedMyJurnals", () => {
     expect(Object.keys(s.Fitness)).toEqual(["Lower Body Workout", "Upper Body Workout", "TBD Workout", "Activity"]);
     expect(s.Fitness["Lower Body Workout"].filter((m) => m.endsWith(":sets"))).toHaveLength(10);
     expect(s.Fitness["Lower Body Workout"]).toContain("Notes:richtext");
+    expect(s.Fitness["Upper Body Workout"].filter((m) => m.endsWith(":sets"))).toHaveLength(8);
     expect(s.Fitness.Activity).toEqual(["Diet:log", "Other activity:log"]);
     expect(s.Habits.Morning.map((m) => m.split(":")[0])).toEqual(["Stretched", "Woke up at a reasonable time", "Made a plan for the day", "Got some early sun", "Notes"]);
     expect(s.Habits.Evening).toHaveLength(4);

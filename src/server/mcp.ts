@@ -172,7 +172,7 @@ export function registerTools(server: McpServer) {
     "create_entry",
     {
       description:
-        "Add an entry to a section of a jurnal you own. `values` maps metric ids to values: text as a string, number/duration(minutes)/stars as numbers, yesno as true/false, choice as one of its options, timeofday as 'HH:MM', sets as [{reps,weight}], richtext as {text}. Use append_log_line for running logs. The date defaults to today and can't be in the future.",
+        "Add an entry to a section of a jurnal you own. `values` maps metric ids to values: text as a string, number/duration(minutes)/stars as numbers, yesno as true/false, choice as one of its options, timeofday as 'HH:MM', sets as {sets:[{reps,weight}], note?, call?: 'down'|'same'|'up'} (one exercise: its sets in round order, a note for anything the numbers miss, and the weight call for next time; a drop set is one set at the lowest weight with the total reps, explained in the note), richtext as {text}. Use append_log_line for running logs. The date defaults to today and can't be in the future.",
       inputSchema: { sectionId: z.string().uuid(), values: z.record(z.string(), z.unknown()), date: date.optional(), time: z.string().optional() },
     },
     tool<{ sectionId: string; values: Record<string, unknown>; date?: string; time?: string }>("entries", async (accountId, a) => {
@@ -242,7 +242,7 @@ export function registerTools(server: McpServer) {
   server.registerTool(
     "add_metric",
     {
-      description: `Add a metric to a section you own. Field types: ${FIELD_TYPES.map((f) => f.type).join(", ")}. config: choice needs {choices:[...]}; number takes {unit,min,max}; sets takes {unit,targetSets,targetReps}.`,
+      description: `Add a metric to a section you own. Field types: ${FIELD_TYPES.map((f) => f.type).join(", ")}. config: choice needs {choices:[...]}; number takes {unit,min,max}; sets (an exercise) takes {unit,targetSets,targetReps,target,circuit}: target is short text like '7-12 reps', circuit groups exercises (1, 2, ...), and position orders them.`,
       inputSchema: { sectionId: z.string().uuid(), name: z.string().min(1).max(100), fieldType: z.enum(FIELD_TYPE_VALUES), config: z.record(z.string(), z.unknown()).optional(), protected: z.boolean().optional() },
     },
     tool<{ sectionId: string; name: string; fieldType: FieldType; config?: Record<string, unknown>; protected?: boolean }>("settings", async (accountId, a) => {
@@ -255,10 +255,10 @@ export function registerTools(server: McpServer) {
   server.registerTool(
     "update_metric",
     {
-      description: "Rename, protect or retire a metric you own. Retiring keeps its data.",
-      inputSchema: { metricId: z.string().uuid(), name: z.string().min(1).max(100).optional(), protected: z.boolean().optional(), archived: z.boolean().optional() },
+      description: "Rename, protect, retire or reconfigure a metric you own. Retiring keeps its data. `config` replaces the whole config (see add_metric).",
+      inputSchema: { metricId: z.string().uuid(), name: z.string().min(1).max(100).optional(), protected: z.boolean().optional(), archived: z.boolean().optional(), config: z.record(z.string(), z.unknown()).optional() },
     },
-    tool<{ metricId: string; name?: string; protected?: boolean; archived?: boolean }>("settings", async (accountId, a) => {
+    tool<{ metricId: string; name?: string; protected?: boolean; archived?: boolean; config?: Record<string, unknown> }>("settings", async (accountId, a) => {
       const { metricId, ...patch } = a;
       await j.updateMetric(getDb(), accountId, metricId, patch);
       return { updated: metricId };

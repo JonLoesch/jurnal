@@ -5,6 +5,7 @@ import { removeLogLineAction } from "./actions";
 import type { Metric } from "@/lib/types";
 import { trendLine, type Point } from "@/lib/trend";
 import { daysBetween } from "@/lib/time";
+import { WEIGHT_CALLS, readSets, type WeightCall } from "@/lib/fieldtypes";
 
 export const input = "rounded border border-neutral-300 bg-white px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-900";
 export const button =
@@ -28,6 +29,24 @@ export function formatDate(date: string) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
+export const CALL_SYMBOLS: Record<WeightCall, string> = { down: "↓", same: "=", up: "↑" };
+export const CALL_LABELS: Record<WeightCall, string> = { down: "Lower the weight next time", same: "Weight about right", up: "Raise the weight next time" };
+
+/** The weight call for next time: ↓ = ↑, or the default "–" for no call. Plain radios, so it works without JavaScript. */
+export function WeightCallInput({ name, value }: { name: string; value?: WeightCall }) {
+  const options: [string, string, string][] = [["", "–", "No call"], ...WEIGHT_CALLS.map((c): [string, string, string] => [c, CALL_SYMBOLS[c], CALL_LABELS[c]])];
+  return (
+    <span role="radiogroup" aria-label="Weight next time" className="inline-flex overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700">
+      {options.map(([v, symbol, label]) => (
+        <label key={v} title={label} className="flex h-11 w-11 cursor-pointer items-center justify-center text-base has-[:checked]:bg-neutral-900 has-[:checked]:text-white dark:has-[:checked]:bg-neutral-100 dark:has-[:checked]:text-neutral-900">
+          <input type="radio" name={name} value={v} defaultChecked={(value ?? "") === v} className="sr-only" aria-label={label} />
+          {symbol}
+        </label>
+      ))}
+    </span>
+  );
+}
+
 /** The input for one metric inside an entry form. */
 export function MetricInput({ metric, value }: { metric: Metric; value?: unknown }) {
   const name = `m_${metric.id}`;
@@ -39,11 +58,11 @@ export function MetricInput({ metric, value }: { metric: Metric; value?: unknown
       const v = value as { text?: string } | undefined;
       return (
         <div className="space-y-1">
-          value === undefined ? (
+          {value === undefined ? (
             <DraftTextarea draftKey={name} name={name} rows={3} className={`${input} w-full`} />
           ) : (
             <textarea name={name} defaultValue={v?.text ?? ""} rows={3} className={`${input} w-full`} />
-          )
+          )}
           <PhotoInput name={`${name}_photos`} />
         </div>
       );
@@ -87,20 +106,24 @@ export function MetricInput({ metric, value }: { metric: Metric; value?: unknown
     case "timeofday":
       return <input name={name} type="time" defaultValue={(value as string) ?? ""} className={input} />;
     case "sets": {
-      const cur = (value as { reps: number; weight: number }[] | undefined) ?? [];
-      const rows = Math.max(Number(metric.config.targetSets) || 3, cur.length);
+      const cur = readSets(value);
+      const rows = Math.max(Number(metric.config.targetSets) || 3, cur.sets.length);
       const targetReps = metric.config.targetReps as number | undefined;
       return (
         <div className="space-y-1">
           {Array.from({ length: rows }, (_, i) => (
             <div key={i} className="flex items-center gap-2 text-sm">
               <span className="w-10 text-neutral-500">Set {i + 1}</span>
-              <input name={`${name}_reps_${i}`} type="number" min="0" placeholder={targetReps ? String(targetReps) : "reps"} defaultValue={cur[i]?.reps ?? ""} className={`${input} w-16`} />
+              <input name={`${name}_reps_${i}`} type="number" min="0" placeholder={targetReps ? String(targetReps) : "reps"} defaultValue={cur.sets[i]?.reps ?? ""} className={`${input} w-16`} />
               <span>×</span>
-              <input name={`${name}_weight_${i}`} type="number" min="0" step="any" placeholder="weight" defaultValue={cur[i]?.weight ?? ""} className={`${input} w-20`} />
+              <input name={`${name}_weight_${i}`} type="number" min="0" step="any" placeholder="weight" defaultValue={cur.sets[i]?.weight ?? ""} className={`${input} w-20`} />
               <span className="text-neutral-500">{unit || "lb"}</span>
             </div>
           ))}
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <WeightCallInput name={`${name}_call`} value={cur.call} />
+            <input name={`${name}_note`} defaultValue={cur.note ?? ""} placeholder="Note" className={`${input} min-w-0 flex-1`} />
+          </div>
         </div>
       );
     }
@@ -130,12 +153,16 @@ export function ValueView({
       return <>{String(value)} min</>;
     case "number":
       return <>{String(value)} {unit}</>;
-    case "sets":
+    case "sets": {
+      const log = readSets(value);
       return (
         <>
-          {(value as { reps: number; weight: number }[]).map((s) => `${s.reps}×${s.weight}${unit || "lb"}`).join(", ")}
+          {log.sets.map((s) => `${s.weight}${unit || "lb"}×${s.reps}`).join(", ")}
+          {log.call && <span className="ml-2" title={CALL_LABELS[log.call]}>{CALL_SYMBOLS[log.call]}</span>}
+          {log.note && <span className="ml-2 text-neutral-500">{log.note}</span>}
         </>
       );
+    }
     case "log": {
       const lines = (value as { lines: { id: string; at?: string; text: string; assetIds?: string[] }[] }).lines;
       return (

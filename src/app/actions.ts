@@ -25,6 +25,12 @@ const need = (f: FormData, k: string) => {
   return v;
 };
 
+/** Where a form asked to go next: a path on this site only, never another origin. */
+const backTo = (f: FormData, fallback: string) => {
+  const b = str(f, "back");
+  return b && b.startsWith("/") && !b.startsWith("//") && !b.startsWith("/\\") ? b : fallback;
+};
+
 function withParam(url: string, key: string, value: string) {
   const u = new URL(url, "http://x");
   u.searchParams.set(key, value);
@@ -158,6 +164,15 @@ export async function archiveSectionAction(f: FormData) {
   await run(`/j/${jid}/settings`, () => j.updateSection(db(), id, need(f, "sectionId"), { archived: f.get("archived") === "yes" }));
 }
 
+/** An exercise's settings from a form: weight unit, rounds, target text and circuit. Blank fields are left out. */
+function exerciseConfig(f: FormData) {
+  const config: Record<string, unknown> = { unit: str(f, "unit") || "lb" };
+  if (str(f, "targetSets")) config.targetSets = Number(str(f, "targetSets"));
+  if (str(f, "target")?.trim()) config.target = str(f, "target")!.trim();
+  if (str(f, "circuit")) config.circuit = Number(str(f, "circuit"));
+  return config;
+}
+
 export async function addMetricAction(f: FormData) {
   const id = await requireAccountId();
   const jid = need(f, "jurnalId");
@@ -166,11 +181,7 @@ export async function addMetricAction(f: FormData) {
     const config: Record<string, unknown> = {};
     if (type === "choice") config.choices = (str(f, "choices") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     if (type === "number" && str(f, "unit")) config.unit = str(f, "unit");
-    if (type === "sets") {
-      if (str(f, "targetSets")) config.targetSets = Number(str(f, "targetSets"));
-      if (str(f, "targetReps")) config.targetReps = Number(str(f, "targetReps"));
-      config.unit = str(f, "unit") || "lb";
-    }
+    if (type === "sets") Object.assign(config, exerciseConfig(f));
     await j.addMetric(db(), id, need(f, "sectionId"), {
       name: str(f, "name") ?? "",
       fieldType: type,
@@ -188,6 +199,7 @@ export async function updateMetricAction(f: FormData) {
       protected: f.has("protectedPresent") ? f.get("protected") === "on" : undefined,
       archived: f.has("archived") ? f.get("archived") === "yes" : undefined,
       fieldType: f.get("toNotes") === "yes" ? "richtext" : undefined,
+      config: f.has("exercisePresent") ? exerciseConfig(f) : undefined,
     }),
   );
 }
@@ -232,7 +244,9 @@ export async function createEntryAction(f: FormData) {
   const id = await requireAccountId();
   const jid = need(f, "jurnalId");
   const sid = need(f, "sectionId");
-  await run(`/j/${jid}`, async () => {
+  // `back` may hold "{entry}", filled in with the new entry's id (e.g. to open it for checking).
+  const back = backTo(f, `/j/${jid}`);
+  await run(back.replace("{entry}", ""), async () => {
     const sectionMetrics = await db().select().from(metrics).where(eq(metrics.sectionId, sid));
     const values = parseValues(sectionMetrics, (n) => (f.has(n) ? String(f.get(n)) : null));
     const hasPhotos = sectionMetrics.some((m) => f.getAll(`m_${m.id}_photos`).some((x) => x instanceof File && x.size > 0));
@@ -247,6 +261,7 @@ export async function createEntryAction(f: FormData) {
       values,
     });
     await attachPhotos(entry.id, f);
+    return back.replace("{entry}", entry.id);
   });
 }
 
@@ -281,7 +296,7 @@ export async function updateEntryAction(f: FormData) {
   const id = await requireAccountId();
   const jid = need(f, "jurnalId");
   const eid = need(f, "entryId");
-  await run(`/j/${jid}`, async () => {
+  await run(backTo(f, `/j/${jid}`), async () => {
     const [row] = await db().select().from(entries).where(eq(entries.id, eid));
     if (!row) throw new UserError("Entry not found");
     const sectionMetrics = await db().select().from(metrics).where(eq(metrics.sectionId, row.sectionId));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkValue, validateConfig } from "@/lib/fieldtypes";
+import { checkValue, readSets, validateConfig } from "@/lib/fieldtypes";
 
 const ok = (r: ReturnType<typeof checkValue>) => (r.ok ? { v: r.value, n: r.num } : r);
 
@@ -38,9 +38,29 @@ describe("checkValue", () => {
       { reps: 10, weight: 40 },
       { reps: 8, weight: 45 },
     ];
-    expect(ok(checkValue("sets", {}, sets))).toEqual({ v: sets, n: 45 });
-    expect(ok(checkValue("sets", {}, []))).toEqual({ v: [], n: null });
-    expect(checkValue("sets", {}, [{ reps: -1, weight: 5 }]).ok).toBe(false);
+    expect(ok(checkValue("sets", {}, { sets }))).toEqual({ v: { sets }, n: 45 });
+    expect(ok(checkValue("sets", {}, { sets: [] }))).toEqual({ v: { sets: [] }, n: null });
+    expect(checkValue("sets", {}, { sets: [{ reps: -1, weight: 5 }] }).ok).toBe(false);
+  });
+
+  it("still accepts a bare list of sets, stored as the object", () => {
+    const sets = [{ reps: 10, weight: 40 }];
+    expect(ok(checkValue("sets", {}, sets))).toEqual({ v: { sets }, n: 40 });
+  });
+
+  it("keeps an exercise's note and weight call, and drops a blank note", () => {
+    const v = { sets: [{ reps: 5, weight: 40 }], note: "dropped from 45", call: "down" };
+    expect(ok(checkValue("sets", {}, v))).toEqual({ v, n: 40 });
+    expect(ok(checkValue("sets", {}, { sets: [], note: "  " }))).toEqual({ v: { sets: [] }, n: null });
+    expect(checkValue("sets", {}, { sets: [], call: "sideways" }).ok).toBe(false);
+  });
+});
+
+describe("readSets", () => {
+  it("reads old and new stored values", () => {
+    const sets = [{ reps: 10, weight: 40 }];
+    expect(readSets(sets)).toEqual({ sets });
+    expect(readSets({ sets, note: "n", call: "up" })).toEqual({ sets, note: "n", call: "up" });
   });
 });
 
@@ -50,5 +70,8 @@ describe("validateConfig", () => {
     expect(validateConfig("choice", { choices: ["a", "b"] })).toBeNull();
     expect(validateConfig("sets", { targetSets: 0 })).not.toBeNull();
     expect(validateConfig("sets", { targetSets: 3, targetReps: 10 })).toBeNull();
+    expect(validateConfig("sets", { targetSets: 3, target: "7–12", circuit: 2 })).toBeNull();
+    expect(validateConfig("sets", { circuit: 0 })).not.toBeNull();
+    expect(validateConfig("sets", { target: 12 })).not.toBeNull();
   });
 });

@@ -4,7 +4,8 @@ type MetricLike = { id: string; fieldType: FieldType };
 
 /**
  * Turn submitted form fields into entry values. Fields are named `m_<metricId>`; sets use
- * `m_<metricId>_reps_<i>` and `m_<metricId>_weight_<i>`. Blank fields are left out (not answered).
+ * `m_<metricId>_reps_<i>` and `m_<metricId>_weight_<i>`, plus `m_<metricId>_note` and `m_<metricId>_call`
+ * (down, same or up; blank is no call). Blank fields are left out (not answered).
  * Numbers that don't parse are passed through as text so validation can report them.
  */
 export function parseValues(metrics: MetricLike[], get: (name: string) => string | null): Record<string, unknown> {
@@ -20,7 +21,9 @@ export function parseValues(metrics: MetricLike[], get: (name: string) => string
         if (!reps?.trim() && !weight?.trim()) continue;
         sets.push({ reps: Number(reps || 0), weight: Number(weight || 0) });
       }
-      if (sets.length) out[m.id] = sets;
+      const note = get(`${key}_note`)?.trim() || undefined;
+      const call = get(`${key}_call`) || undefined;
+      if (sets.length || note || call) out[m.id] = { sets, ...(note && { note }), ...(call && { call }) };
       continue;
     }
     const raw = get(key);

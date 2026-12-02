@@ -9,14 +9,11 @@ type JurnalDef = { name: string; sections: SectionDef[] };
 
 const weekly: Schedule = { count: 1, period: "week" };
 const daily: Schedule = { count: 1, period: "day" };
-const sets = (name: string, config: Record<string, unknown> = {}): MetricDef => ({ name, type: "sets", config: { unit: "lb", targetSets: 3, ...config } });
+const sets = (name: string, circuit: number, target = "7-12 reps"): MetricDef => ({ name, type: "sets", config: { unit: "lb", targetSets: 3, target, circuit } });
 const yes = (name: string): MetricDef => ({ name, type: "yesno" });
 const notes: MetricDef = { name: "Notes", type: "richtext" };
 
-/**
- * Jonathan's own jurnals: the structure he keeps, not demo data. Exercise names carry their place in
- * Briana's plan (Ex2.3 is circuit 2, exercise 3), since circuits aren't a thing in the app.
- */
+/** Jonathan's own jurnals: the structure he keeps, not demo data. Circuits and targets follow Briana's plans. */
 export const MY_JURNALS: JurnalDef[] = [
   {
     name: "Fitness",
@@ -25,20 +22,34 @@ export const MY_JURNALS: JurnalDef[] = [
         name: "Lower Body Workout",
         schedule: weekly,
         metrics: [
-          sets("Ex1.1 Barbell Squat"),
-          sets("Ex1.2 Trap Bar RDL"),
-          sets("Ex1.3 Single Leg Glute Bridge"),
-          sets("Ex1.4 Toe Raises", { targetReps: 20 }),
-          sets("Ex2.1 1 Leg Step Up"),
-          sets("Ex2.2 Hamstring Curl"),
-          sets("Ex2.3 Stationary Lateral Lunge"),
-          sets("Ex2.4 Toe Press", { targetReps: 20 }),
-          sets("Ex3.1 Elevated Forearm Plank"), // reps are seconds held
-          sets("Ex3.2 Oblique Lean"),
+          sets("Barbell Squat", 1),
+          sets("Trap Bar RDL", 1),
+          sets("Single Leg Glute Bridge", 1),
+          sets("Toe Raises", 1, "20 reps"),
+          sets("1 Leg Step Up", 2),
+          sets("Hamstring Curl", 2),
+          sets("Stationary Lateral Lunge", 2),
+          sets("Toe Press", 2, "20 reps"),
+          sets("Elevated Forearm Plank", 3, "30 s"), // reps are seconds held
+          sets("Oblique Lean", 3),
           notes,
         ],
       },
-      { name: "Upper Body Workout", schedule: weekly, metrics: [notes] }, // exercises come with Briana's plan
+      {
+        name: "Upper Body Workout",
+        schedule: weekly,
+        metrics: [
+          sets("Bench Press", 1),
+          sets("Overhead Press", 1),
+          sets("Cable Overhead Triceps Extension", 1),
+          sets("Farmers Carries", 1, "24-30"),
+          sets("Cable Cross Lat Pull", 2),
+          sets("Barbell Bent Over Row", 2),
+          sets("EZ Bar Preacher Curls", 2),
+          sets("Laying Toe Touches", 2, "10-12 reps"),
+          notes,
+        ],
+      },
       { name: "TBD Workout", schedule: weekly, metrics: [notes] },
       {
         name: "Activity",

@@ -34,7 +34,26 @@ const logSchema = z.object({
     .max(500),
 });
 
-const setSchema = z.array(z.object({ reps: z.number().int().min(0).max(1000), weight: z.number().min(0).max(10000) })).max(50);
+const setList = z.array(z.object({ reps: z.number().int().min(0).max(1000), weight: z.number().min(0).max(10000) })).max(50);
+
+export const WEIGHT_CALLS = ["down", "same", "up"] as const;
+export type WeightCall = (typeof WEIGHT_CALLS)[number];
+
+/** One exercise in one workout: its sets, a note for anything the numbers miss, and the weight call for next time. */
+export type ExerciseLog = { sets: { reps: number; weight: number }[]; note?: string; call?: WeightCall };
+
+// Older entries stored the bare list of sets; both shapes are accepted and stored as the object.
+const setsSchema = z.union([
+  setList.transform((sets): ExerciseLog => ({ sets })),
+  z.object({ sets: setList.default([]), note: z.string().max(1000).optional(), call: z.enum(WEIGHT_CALLS).optional() }),
+]);
+
+/** Read a stored sets value, old (a bare list) or new. */
+export function readSets(value: unknown): ExerciseLog {
+  if (Array.isArray(value)) return { sets: value as ExerciseLog["sets"] };
+  const v = (value ?? {}) as Partial<ExerciseLog>;
+  return { sets: v.sets ?? [], note: v.note, call: v.call };
+}
 
 export function validateConfig(type: FieldType, config: Record<string, unknown>): string | null {
   if (type === "choice") {
@@ -44,8 +63,10 @@ export function validateConfig(type: FieldType, config: Record<string, unknown>)
   }
   if (type === "number" && config.unit !== undefined && typeof config.unit !== "string") return "unit must be text";
   if (type === "sets") {
-    for (const k of ["targetSets", "targetReps"] as const)
+    for (const k of ["targetSets", "targetReps", "circuit"] as const)
       if (config[k] !== undefined && (!Number.isInteger(config[k]) || (config[k] as number) < 1)) return `${k} must be a positive whole number`;
+    // Free text, since targets read like "7-12", "20+" or "30 s".
+    if (config.target !== undefined && (typeof config.target !== "string" || config.target.length > 20)) return "target must be short text";
   }
   return null;
 }
@@ -93,10 +114,12 @@ export function checkValue(type: FieldType, config: Record<string, unknown>, raw
       return { ok: true, value: parsed.data, num: null };
     }
     case "sets": {
-      const parsed = setSchema.safeParse(raw);
-      if (!parsed.success) return fail("expected a list of sets with reps and weight");
-      const top = parsed.data.reduce((m, s) => Math.max(m, s.weight), 0);
-      return { ok: true, value: parsed.data, num: parsed.data.length ? top : null };
+      const parsed = setsSchema.safeParse(raw);
+      if (!parsed.success) return fail("expected sets with reps and weight, and optionally a note and a weight call");
+      const log = parsed.data;
+      if (log.note !== undefined && !log.note.trim()) delete log.note;
+      const top = log.sets.reduce((m, s) => Math.max(m, s.weight), 0);
+      return { ok: true, value: log, num: log.sets.length ? top : null };
     }
   }
 }

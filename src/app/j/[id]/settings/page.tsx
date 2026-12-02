@@ -101,6 +101,16 @@ export default async function SettingsPage({ params, searchParams }: { params: P
                     <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="protected" defaultChecked={m.protected} /> Protected</label>
                     <button className={linkButton}>Update</button>
                   </form>
+                  {m.fieldType === "sets" && !m.archivedAt && (
+                    <form action={updateMetricAction} className="flex items-center gap-1 text-xs">
+                      <input type="hidden" name="jurnalId" value={id} /><input type="hidden" name="metricId" value={m.id} />
+                      <input type="hidden" name="exercisePresent" value="1" /><input type="hidden" name="unit" value={String(m.config.unit ?? "lb")} />
+                      <label>Rounds <input name="targetSets" type="number" min="1" defaultValue={String(m.config.targetSets ?? "")} className={`${input} w-12`} /></label>
+                      <label>Target <input name="target" maxLength={20} defaultValue={String(m.config.target ?? (m.config.targetReps ? `${m.config.targetReps} reps` : ""))} className={`${input} w-24`} /></label>
+                      <label>Circuit <input name="circuit" type="number" min="1" defaultValue={String(m.config.circuit ?? "")} className={`${input} w-12`} /></label>
+                      <button className={linkButton}>Save</button>
+                    </form>
+                  )}
                   {m.fieldType === "text" && (
                     <form action={updateMetricAction}>
                       <input type="hidden" name="jurnalId" value={id} /><input type="hidden" name="metricId" value={m.id} />
@@ -124,8 +134,12 @@ export default async function SettingsPage({ params, searchParams }: { params: P
                 <label>Type<br /><select name="fieldType" className={input}>{FIELD_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</select></label>
                 <label>Unit<br /><input name="unit" placeholder="kg, lb" className={`${input} w-16`} /></label>
                 <label>Choices<br /><input name="choices" placeholder="low, ok, high" className={`${input} w-32`} /></label>
-                <label>Sets × reps<br />
-                  <span className="flex gap-1"><input name="targetSets" type="number" min="1" placeholder="3" className={`${input} w-14`} /><input name="targetReps" type="number" min="1" placeholder="10" className={`${input} w-14`} /></span></label>
+                <label>Exercise: rounds, target, circuit<br />
+                  <span className="flex gap-1">
+                    <input name="targetSets" type="number" min="1" placeholder="3" aria-label="Rounds" className={`${input} w-14`} />
+                    <input name="target" maxLength={20} placeholder="7-12 reps" aria-label="Target" className={`${input} w-24`} />
+                    <input name="circuit" type="number" min="1" placeholder="1" aria-label="Circuit" className={`${input} w-14`} />
+                  </span></label>
                 <label className="flex items-center gap-1"><input type="checkbox" name="protected" /> Protected</label>
                 <button className={button}>Add</button>
               </form>

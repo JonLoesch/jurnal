@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
+import { execFileSync } from "node:child_process";
 
 const E2E_DB = process.env.E2E_DATABASE_URL ?? "postgres://jurnal@localhost:54329/jurnal_e2e";
 
@@ -235,4 +236,48 @@ test("running log: lines pile up through the day with their times, and a photo r
   await page.getByRole("button", { name: "remove" }).first().click();
   await expect(page.getByText("oatmeal and raspberries")).toHaveCount(0);
   await expect(page.getByText("cheddar, two ounces ish")).toBeVisible();
+});
+
+test("workout: plan in circuits, printable card, log by hand with notes and weight calls, then check it", async ({ browser }) => {
+  const page = await newUser(browser, "Wes");
+  await page.setViewportSize({ width: 390, height: 844 });
+  execFileSync("pnpm", ["exec", "tsx", "scripts/seed-jurnals.ts", "wes@example.com"], { env: { ...process.env, DATABASE_URL: E2E_DB }, stdio: "ignore" });
+
+  await page.goto("/workout");
+  await page.getByRole("link", { name: "Upper Body Workout" }).click();
+  await expect(page.getByText("Circuit 2")).toBeVisible();
+  await expect(page.getByText("Bench Press")).toBeVisible();
+  await page.screenshot({ path: "test-results/workout.png", fullPage: true });
+
+  const cardHref = await page.getByRole("link", { name: "Print card" }).getAttribute("href");
+  const card = await page.request.get(cardHref!);
+  expect(card.headers()["content-type"]).toContain("text/html");
+  const cardText = await card.text();
+  expect(cardText).toContain("size: 5in 3in");
+  expect(cardText).toContain("Upper Body · Circuit 2");
+  await page.goto(cardHref!);
+  await page.screenshot({ path: "test-results/workout-card.png" });
+  await page.goBack();
+
+  await page.getByRole("link", { name: "Log by hand" }).click();
+  await page.getByLabel("Bench Press, round 1, weight").fill("45");
+  await page.getByLabel("Bench Press, round 1, reps").fill("9");
+  await page.getByLabel("Bench Press, round 2, weight").fill("40");
+  await page.getByLabel("Bench Press, round 2, reps").fill("5");
+  await page.getByLabel("Lower the weight next time").first().check({ force: true });
+  await page.getByLabel("Bench Press note").fill("R2: 45 for 3, then 40 for 2");
+  await page.screenshot({ path: "test-results/workout-log.png", fullPage: true });
+  await page.getByRole("button", { name: "Log workout" }).click();
+
+  await expect(page.getByText("1 of 8 exercises")).toBeVisible();
+  await page.getByRole("link", { name: "Check" }).click();
+  await expect(page.getByLabel("Bench Press, round 2, weight")).toHaveValue("40");
+  await expect(page.getByLabel("Bench Press note")).toHaveValue("R2: 45 for 3, then 40 for 2");
+  await expect(page.getByLabel("Lower the weight next time").first()).toBeChecked();
+
+  // Clearing the call back to "no call" sticks.
+  await page.getByLabel("No call").first().check({ force: true });
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await page.getByRole("link", { name: "Check" }).click();
+  await expect(page.getByLabel("No call").first()).toBeChecked();
 });

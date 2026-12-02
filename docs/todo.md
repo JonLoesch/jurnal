@@ -98,10 +98,12 @@ AI only
       and lost a test run on it.
 - [ ] **Sets with body weight and equipment**: reps x weight, `body weight`, a free note (kettlebell, guide bar),
       "barely 30 s" as a duration set. Extends the `sets` type, no schema change expected.
-- [ ] **Exercise targets and circuits**: a workout section where exercises are grouped, each with a target
-      (3 x 7-12, 20+, 30 s), and a skipped-with-reason state. This is also the base for the printable workout sheet.
-- [ ] **Printable workout sheet** (his handwritten page, laser printer): a print view of that section, filled in as
-      a normal entry afterward.
+- [x] **Exercise targets and circuits** (2026-12-01): exercises are `sets` metrics with `config.circuit` and a
+      free-text `config.target`; each logged exercise is `{sets, note, call}` (call = weight down/same/up next time;
+      a skip is a note with no sets). `/workout` shows the plan, `/workout/log` logs or checks one in a rounds grid.
+- [x] **Printable workout sheet** (2026-12-01): `/api/sections/<id>/card` is a 3x5 index card (one circuit per
+      side), printed with `print-card`. Card photos go on the entry's Notes; Claude fills the sets in over MCP until
+      the app can read them itself.
 - [ ] **Activities**: start, end, intensity (matches the coach sheet's activity log); standing-desk hours as a normal metric.
 - [ ] **Metric description**: optional text shown under the metric's name as the question when logging ("Did you
       refrain from eating when you weren't hungry?"). A new field on the metric; from the v1 review.

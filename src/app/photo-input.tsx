@@ -24,12 +24,15 @@ async function shrink(file: File): Promise<File> {
 }
 
 const trigger = "cursor-pointer rounded border border-neutral-400 px-2 py-1 text-xs hover:bg-neutral-100 dark:hover:bg-neutral-800";
+const bigTrigger =
+  "flex min-h-14 flex-1 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-neutral-400 px-4 text-base font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800";
 
 /**
  * Attach photos: take one with the camera or pick from the library, as many times as you like. Photos pile up
- * in a hidden input that carries them with the form.
+ * in a hidden input that carries them with the form. `cameraOnly` shows just the camera, as one big button
+ * (desktop browsers open a file picker for it anyway).
  */
-export function PhotoInput({ name }: { name: string }) {
+export function PhotoInput({ name, cameraOnly, label = "Take a photo" }: { name: string; cameraOnly?: boolean; label?: string }) {
   const [files, setFiles] = useState<File[]>([]);
   const [note, setNote] = useState("");
   const kept = useRef<File[]>([]);
@@ -58,12 +61,14 @@ export function PhotoInput({ name }: { name: string }) {
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <label className={trigger}>
-          Choose photos
-          <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => void add(e.currentTarget)} />
-        </label>
-        <label className={trigger}>
-          Take a photo
+        {!cameraOnly && (
+          <label className={trigger}>
+            Choose photos
+            <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => void add(e.currentTarget)} />
+          </label>
+        )}
+        <label className={cameraOnly ? bigTrigger : trigger}>
+          {label}
           <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => void add(e.currentTarget)} />
         </label>
         {files.length > 0 && (
