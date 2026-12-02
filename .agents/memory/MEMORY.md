@@ -7,3 +7,4 @@
 - [Fitness history import](fitness-history-import.md) — how the first two days were loaded and the conventions that set
 - [Daily sheet export](daily-sheet-export.md) — temporary daily Fitness-jurnal → coach sheet copy: fitness only, dry run first, no automation yet
 - [Camera memory failure](camera-memory-failure.md) — photo capture reloads/"failed due to memory" on his phone; the debug steps he calls "the memory debug instructions"
+- [Feedback 2026-12-01](feedback-2026-12-01.md) — cluttered UI, log-only fields, paper workout sheet first, sharing deprioritized, live macros wish
